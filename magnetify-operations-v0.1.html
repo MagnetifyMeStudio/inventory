@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Magnetify Operations v0.1</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; font-family: 'Montserrat', system-ui, -apple-system, sans-serif; color: #1a1a1a; background: #fafafa; }
+
+  .mm-app {
+    max-width: 1200px;
+    margin: 0 auto;
+    background: #fff;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Topbar */
+  .mm-topbar {
+    background: #EFD2CE;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid #e8c8c4;
+  }
+  .mm-logo { font-weight: 900; font-size: 16px; letter-spacing: 0.5px; color: #1a1a1a; }
+  .mm-tag { font-size: 11px; color: #555; }
+
+  /* Nav */
+  .mm-nav {
+    display: flex;
+    padding: 0 24px;
+    background: #fafafa;
+    border-bottom: 1px solid #e5e5e5;
+    flex-wrap: wrap;
+  }
+  .mm-nav a {
+    padding: 12px 16px;
+    color: #666;
+    font-size: 13px;
+    font-weight: 500;
+    border-bottom: 3px solid transparent;
+    cursor: pointer;
+    text-decoration: none;
+    transition: color 0.15s;
+    user-select: none;
+  }
+  .mm-nav a:hover { color: #1a1a1a; }
+  .mm-nav a.active {
+    color: #1a1a1a;
+    border-bottom-color: #c2871c;
+    font-weight: 700;
+  }
+
+  /* Content */
+  .mm-content {
+    padding: 24px;
+    flex: 1;
+  }
+  .mm-page { display: none; }
+  .mm-page.active { display: block; }
+  .mm-page h1 {
+    margin: 0 0 12px;
+    font-size: 26px;
+    font-weight: 800;
+    color: #1a1a1a;
+  }
+
+  .mm-hint {
+    color: #777;
+    font-size: 14px;
+    padding: 20px;
+    background: #fafafa;
+    border-radius: 8px;
+    border: 1px dashed #ddd;
+  }
+
+  #api-status {
+    margin-top: 20px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 12px;
+    background: #fafafa;
+    border: 1px solid #e5e5e5;
+  }
+
+  /* Footer */
+  .mm-footer {
+    padding: 16px 24px;
+    border-top: 1px solid #e5e5e5;
+    background: #fafafa;
+    font-size: 11px;
+    color: #999;
+    text-align: center;
+  }
+
+  /* Buttons (used later sessions) */
+  .mm-btn-primary {
+    background: #c2871c;
+    color: #fff;
+    border: 0;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .mm-btn-primary:hover { background: #a56f16; }
+
+  .mm-btn-secondary {
+    background: #fff;
+    color: #1a1a1a;
+    border: 1px solid #ddd;
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .mm-btn-secondary:hover { background: #fafafa; }
+</style>
+</head>
+<body>
+
+<div class="mm-app">
+
+  <div class="mm-topbar">
+    <div class="mm-logo">Magnetify Me Studio</div>
+    <div class="mm-tag">✦ Inventory ✦</div>
+  </div>
+
+  <div class="mm-nav">
+    <a class="active" onclick="show('dashboard', this)">Dashboard</a>
+    <a onclick="show('po', this)">Purchase Orders</a>
+    <a onclick="show('vendors', this)">Vendors</a>
+    <a onclick="show('materials', this)">Materials</a>
+    <a onclick="show('kits', this)">Material Kits</a>
+  </div>
+
+  <div class="mm-content">
+    <div id="dashboard" class="mm-page active">
+      <h1>Dashboard</h1>
+      <p class="mm-hint">Coming in Session 7 &mdash; pending POs, low stock alerts, quick stats.</p>
+      <div id="api-status">Connecting to API&hellip;</div>
+    </div>
+    <div id="po" class="mm-page">
+      <h1>Purchase Orders</h1>
+      <p class="mm-hint">Coming in Session 5.</p>
+    </div>
+    <div id="vendors" class="mm-page">
+      <h1>Vendors</h1>
+      <p class="mm-hint">Coming in Session 2 (next!).</p>
+    </div>
+    <div id="materials" class="mm-page">
+      <h1>Materials</h1>
+      <p class="mm-hint">Coming in Session 3.</p>
+    </div>
+    <div id="kits" class="mm-page">
+      <h1>Material Kits</h1>
+      <p class="mm-hint">Coming in Session 4.</p>
+    </div>
+  </div>
+
+  <div class="mm-footer">
+    <span>Magnetify Operations &middot; v0.1 &middot; Session 1 (Foundation)</span>
+  </div>
+
+</div>
+
+<script>
+  const API_URL = 'https://script.google.com/macros/s/AKfycbz1qGNL8FXgO3U4DmUwTwLatinrG_XzZE6P2Z_6Lc2oiAuMoKJ2aQBOle52C-N7iPQ/exec';
+
+  async function callAPI(action, data) {
+    try {
+      let response;
+      if (data) {
+        // POST — use text/plain to avoid CORS preflight
+        response = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: action, ...data })
+        });
+      } else {
+        // GET
+        response = await fetch(API_URL + '?action=' + encodeURIComponent(action));
+      }
+      return await response.json();
+    } catch (err) {
+      return { error: err.message };
+    }
+  }
+
+  function show(pageId, el) {
+    document.querySelectorAll('.mm-page').forEach(function(p) { p.classList.remove('active'); });
+    document.querySelectorAll('.mm-nav a').forEach(function(n) { n.classList.remove('active'); });
+    document.getElementById(pageId).classList.add('active');
+    el.classList.add('active');
+  }
+
+  // Test API connection on page load
+  window.addEventListener('load', async function() {
+    const status = document.getElementById('api-status');
+    status.textContent = 'Connecting to API…';
+    const result = await callAPI('healthCheck');
+    if (result.error) {
+      status.style.color = '#c04040';
+      status.style.borderColor = '#f5c4c4';
+      status.style.background = '#fdf2f2';
+      status.textContent = '✕ API error: ' + result.error;
+    } else {
+      status.style.color = '#3a8b59';
+      status.style.borderColor = '#c4e5c8';
+      status.style.background = '#f2fdf4';
+      status.textContent = '✓ Connected to "' + result.sheet + '" — ' + result.tabs.length + ' tabs found';
+    }
+  });
+</script>
+
+</body>
+</html>
